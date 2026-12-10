@@ -1,0 +1,37 @@
+@startuml
+hide circle
+hide empty members
+class Player {
+  username
+  email
+}
+class Game {
+  title
+  release_date
+}
+class Genre {
+  name
+}
+class Achievement {
+  name
+  description
+  points
+}
+class PlayerGame {
+  added_at
+}
+class User {
+  username
+  +authorize(operation)
+}
+enum Role {
+  Admin
+  Player
+}
+Player "1" -- "0..*" PlayerGame
+Game "1" -- "0..*" PlayerGame
+Game "0..*" -- "0..*" Genre
+Game "1" *-- "0..*" Achievement
+Player "0..*" -- "0..*" Achievement : odemčené
+User --> Role
+@enduml

@@ -1,0 +1,12 @@
+@startsalt
+{+
+  Action | ^Library^
+  Player ID | "1             "
+  [Run]
+  --
+  {SI
+  Hollow Path (added 2026-12-01)
+    First step	10	Unlocked
+  }
+}
+@endsalt

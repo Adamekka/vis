@@ -1,0 +1,18 @@
+@startuml
+|Administrátor|
+start
+:Vyplní hru, žánry a achievementy;
+:Klikne Run;
+|Systém|
+:Zvaliduje vstup;
+:Zahájí transakci;
+if (Všechny žánry existují?) then (ano)
+  :Uloží hru, žánry, achievementy\na položku knihovny;
+  :Potvrdí transakci;
+  :Zobrazí ID nové hry;
+else (ne)
+  :Zruší transakci;
+  :Zobrazí chybu;
+endif
+stop
+@enduml

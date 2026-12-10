@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+actor "Hráč" as Player
+actor "Administrátor" as Admin
+rectangle "Správce herní knihovny" {
+  usecase "01 Přihlášení" as UC01
+  usecase "02 Odhlášení" as UC02
+  usecase "03 Zobrazení všech položek" as UC03
+  usecase "09 Přidání hry do knihovny" as UC09
+  usecase "11 Zobrazení knihovny" as UC11
+  usecase "12 Odemčení achievementu" as UC12
+  usecase "04 Přidání hráče" as UC04
+  usecase "05 Přidání hry" as UC05
+  usecase "06 Přidání žánru" as UC06
+  usecase "07 Přiřazení žánru ke hře" as UC07
+  usecase "08 Přidání achievementu" as UC08
+  usecase "10 Založení hry v knihovně hráče" as UC10
+  usecase "13 Výběr úložiště" as UC13
+  usecase "14 Ověření oprávnění" as UC14
+  usecase "15 Validace vstupu" as UC15
+}
+Player --> UC01
+Player --> UC02
+Player --> UC03
+Player --> UC09
+Player --> UC11
+Player --> UC12
+Admin --|> Player
+Admin --> UC04
+Admin --> UC05
+Admin --> UC06
+Admin --> UC07
+Admin --> UC08
+Admin --> UC10
+Admin --> UC13
+UC10 ..> UC14 : <<include>>
+UC10 ..> UC15 : <<include>>
+@enduml

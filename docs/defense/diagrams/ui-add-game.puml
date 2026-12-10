@@ -1,0 +1,11 @@
+@startsalt
+{+
+  Action | ^Add game to library^
+  Player ID | "1             "
+  ~Title | "Hollow Path   "
+  Release date | "2026-03-14    "
+  Genres | "2             "
+  Achievement | "First step, 10"
+  [Run]
+}
+@endsalt

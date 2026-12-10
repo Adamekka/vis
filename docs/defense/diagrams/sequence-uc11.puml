@@ -1,0 +1,13 @@
+@startuml
+actor "Hráč" as Player
+participant "GUI / CLI" as UI
+participant "LibraryService" as Service
+participant "Storage" as Storage
+Player -> UI : Library, ID hráče
+UI -> Service : execute(request)
+Service -> Service : oprávnění
+Service -> Storage : library(player_id)
+Storage --> Service : knihovna
+Service --> UI : výsledek
+UI --> Player : zobrazí knihovnu
+@enduml

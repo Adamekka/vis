@@ -1,0 +1,19 @@
+@startuml
+hide circle
+hide empty members
+interface Storage {
+  +games()
+  +add_to_library(player_id, game_id)
+  +library(player_id)
+  +transaction(...)
+}
+class PostgresStorage
+class JsonStorage
+class Mapper
+Storage <|.. PostgresStorage
+Storage <|.. JsonStorage
+PostgresStorage ..> Mapper
+JsonStorage ..> Mapper
+note right of PostgresStorage : SQL dotazy
+note right of JsonStorage : čte a zapisuje\ncelý soubor
+@enduml

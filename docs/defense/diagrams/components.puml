@@ -1,0 +1,19 @@
+@startuml
+component CLI
+component GUI
+component "LibraryService" as Service
+component "Doména" as Domain
+interface Storage
+component PostgresStorage
+component JsonStorage
+database PostgreSQL
+file "library.json" as File
+CLI --> Service
+GUI --> Service
+Service --> Domain
+Service --> Storage
+PostgresStorage ..|> Storage
+JsonStorage ..|> Storage
+PostgresStorage --> PostgreSQL
+JsonStorage --> File
+@enduml

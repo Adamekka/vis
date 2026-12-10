@@ -1,0 +1,9 @@
+@startuml
+node "Počítač uživatele" {
+  artifact "vis" as Bin
+}
+node "Server (Docker)" {
+  database "PostgreSQL" as DB
+}
+Bin --> DB : TCP 5432
+@enduml

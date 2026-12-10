@@ -1,0 +1,13 @@
+@startuml
+|Hráč|
+start
+:Zadá své ID a ID achievementu, klikne Run;
+|Systém|
+if (Hra je v knihovně hráče?) then (ano)
+  :Uloží odemčení;
+  :Zobrazí potvrzení;
+else (ne)
+  :Zobrazí chybu;
+endif
+stop
+@enduml

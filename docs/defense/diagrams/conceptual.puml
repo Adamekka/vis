@@ -1,0 +1,31 @@
+@startuml
+hide circle
+hide methods
+class "Hráč" as Player {
+  uživatelské jméno
+  e-mail
+}
+class "Hra" as Game {
+  název
+  datum vydání
+}
+class "Žánr" as Genre {
+  název
+}
+class "Achievement" as Achievement {
+  název
+  popis
+  body
+}
+class "Položka knihovny" as Entry {
+  datum přidání
+}
+class "Odemčení" as Unlock
+Player "1" -- "0..*" Entry
+Game "1" -- "0..*" Entry
+Game "0..*" -- "0..*" Genre : patří do
+Game "1" *-- "0..*" Achievement
+Player "1" -- "0..*" Unlock
+Achievement "1" -- "0..*" Unlock
+note bottom of Unlock : Odemknout lze jen achievement\nhry, kterou má hráč v knihovně.
+@enduml

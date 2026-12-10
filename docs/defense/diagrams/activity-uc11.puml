@@ -1,0 +1,13 @@
+@startuml
+|Hráč|
+start
+:Zadá ID hráče a klikne Run;
+|Systém|
+if (Je to jeho ID?) then (ano)
+  :Načte hry a achievementy;
+  :Zobrazí knihovnu;
+else (ne)
+  :Zobrazí chybu oprávnění;
+endif
+stop
+@enduml

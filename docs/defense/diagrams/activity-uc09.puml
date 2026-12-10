@@ -1,0 +1,14 @@
+@startuml
+|Hráč|
+start
+:Zadá své ID a ID hry, klikne Run;
+|Systém|
+:Ověří, že jde o jeho knihovnu;
+if (Hra už je v knihovně?) then (ne)
+  :Uloží položku knihovny;
+  :Zobrazí potvrzení;
+else (ano)
+  :Zobrazí chybu duplicity;
+endif
+stop
+@enduml

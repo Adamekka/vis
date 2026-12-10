@@ -1,0 +1,14 @@
+@startuml
+|Uživatel|
+start
+:Zvolí All items a klikne Run;
+|Systém|
+:Načte všechny položky;
+if (Role?) then (administrátor)
+  :Ponechá všechny e-maily;
+else (hráč)
+  :Skryje cizí e-maily;
+endif
+:Zobrazí výpis;
+stop
+@enduml

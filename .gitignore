@@ -2,3 +2,5 @@
 /target
 .env
 /library.json
+/docs/defense/diagrams/*.svg
+/docs/defense/obhajoba.pdf

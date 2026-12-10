@@ -1,0 +1,17 @@
+@startuml
+actor "Administrátor" as Admin
+participant "GUI / CLI" as UI
+participant "LibraryService" as Service
+participant "Storage" as Storage
+Admin -> UI : vyplní formulář
+UI -> Service : execute(request)
+Service -> Service : validace a oprávnění
+Service -> Storage : transaction(...)
+alt vše uspělo
+  Storage --> Service : ID nové hry
+else chyba
+  Storage --> Service : chyba (nic se neuloží)
+end
+Service --> UI : výsledek
+UI --> Admin : zobrazí výsledek
+@enduml
