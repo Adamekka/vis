@@ -8,13 +8,13 @@ The app uses a deliberately naive login: a fixed list of demo accounts with plai
 | `alex` | `alex` | Player 1 |
 | `sam` | `sam` | Player 2 |
 
-Commands sign in with `--user` and `--password`, for example `vis --user alex --password alex players`. The window shows a sign-in form first and a **Sign out** button afterwards.
+Commands sign in with `--user` and `--password`, for example `vis --user alex --password alex all-items`. The window shows a sign-in form first and a **Sign out** button afterwards.
 
 ## Rules
 
 - Admins can run every action.
-- Players can list players, games, genres, achievements, and all items, and can view or change only their own library, progress, and unlocked achievements. They cannot add players, games, genres, or achievements, or assign genres.
-- `players` (and the players section of `all-items`) shows every email to admins. Players see only their own email; other emails show as `(hidden)`.
+- Players can run `all-items`, which lists every player's library entries. `library`, `add-to-library`, and `unlock` work only for their own player ID. They cannot add players, games, genres, or achievements, assign genres, or run `add-game-to-library`.
+- The players section of `all-items` shows every email to admins. Players see only their own email; other emails show as `(hidden)`.
 
 ## Where the checks live
 

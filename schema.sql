@@ -27,9 +27,6 @@ CREATE TABLE player_game (
     player_id BIGINT NOT NULL REFERENCES player (id),
     game_id BIGINT NOT NULL REFERENCES game (id),
     added_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    playtime_minutes INTEGER NOT NULL DEFAULT 0 CHECK (playtime_minutes >= 0),
-    status TEXT NOT NULL DEFAULT 'not_started'
-        CHECK (status IN ('not_started', 'playing', 'completed', 'abandoned')),
     PRIMARY KEY (player_id, game_id)
 );
 
@@ -49,7 +46,6 @@ CREATE TABLE player_achievement (
     achievement_id BIGINT NOT NULL,
     -- Storing the game also lets PostgreSQL enforce library membership without a trigger.
     game_id BIGINT NOT NULL,
-    unlocked_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (player_id, achievement_id),
     FOREIGN KEY (achievement_id, game_id) REFERENCES achievement (id, game_id),
     FOREIGN KEY (player_id, game_id) REFERENCES player_game (player_id, game_id)

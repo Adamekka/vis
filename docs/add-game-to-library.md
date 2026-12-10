@@ -5,33 +5,33 @@
 After creating a player and genres with the standalone commands, use their IDs:
 
 ```sh
-cargo run -- add-game-to-library 1 "New adventure" 2024-02-29 \
+cargo run -- --user admin --password admin add-game-to-library 1 "New adventure" 2024-02-29 \
   --genre 1 --genre 2 \
   --achievement "First step" "Finish the tutorial" 10 \
   --achievement "Explorer" "Visit every area" 25
 ```
 
-For JSON storage, put `--storage json --file /path/to/library.json` before the command. For PostgreSQL, configure `DATABASE_URL` as for the other commands.
+For JSON storage, put `--json /path/to/library.json` before the command. Without `--json`, the app uses PostgreSQL through `DATABASE_URL`.
 
 In the native GUI, select **Add game to library**, enter the player ID, title, and release date, then fill in the genre and achievement rows. Use **Add genre**, **Add achievement**, and **Remove** to edit the lists. **Run** is enabled when all fields are filled and both lists contain at least one row. Success displays the created game and achievement IDs and the assigned genre IDs.
 
 ## Shared operations
 
-The service validates the title, date, and achievement values before writing. It then performs these operations in order:
+The service validates the title, date, and achievement values before writing. It then calls the same storage operations as the standalone commands, in order, inside one storage transaction:
 
-1. `AddGame` creates the game and returns its ID.
-2. `TagGame` assigns each supplied genre to that ID.
-3. `AddAchievement` creates each achievement for that ID.
-4. `AddToLibrary` adds the game to the player with the same initial progress as the standalone command.
+1. `add_game` creates the game and returns its ID (`add-game`).
+2. `tag_game` assigns each supplied genre to that ID (`tag-game`).
+3. `add_achievement` creates each achievement for that ID (`add-achievement`).
+4. `add_to_library` adds the game to the player's library (`add-to-library`).
 
-The composite operation calls the same service dispatch as the standalone commands inside one storage transaction. PostgreSQL uses a transaction on the existing connection and reuses the same SQL statements and constraints. JSON stages the individual changes in memory, validates them with the existing constraints, and saves the complete snapshot once. It writes a temporary file beside the library and replaces the library file only after saving succeeds.
+PostgreSQL uses a transaction on the existing connection and reuses the same SQL statements and constraints. JSON applies the changes to an in-memory copy and saves the complete file once at the end.
 
 ## Failure behavior
 
-The workflow is all-or-nothing on both backends. It stops on the first failed step and discards all changes made by the command. Existing players, games, genre assignments, achievements, and library entries stay unchanged. Success is reported only after the transaction commits.
+On PostgreSQL, the workflow is all-or-nothing. It stops on the first failed step and discards all changes made by the command. Existing players, games, genre assignments, achievements, and library entries stay unchanged. Success is reported only after the transaction commits.
 
-For example, if the second achievement repeats the first one's name, the new game, genre assignments, and first achievement are all discarded. The error identifies the failed step. A missing player fails at the final step and also discards the earlier changes.
+For example, if the second achievement repeats the first one's name, the new game, genre assignments, and first achievement are all discarded, and the command shows the database error. A missing player fails at the final step and also discards the earlier changes. JSON storage performs no constraint checks, so these inputs succeed there.
 
 Correct the input and run the complete command again. PostgreSQL may leave gaps in generated IDs after a rollback because sequences are not rolled back.
 
-To demonstrate rollback, repeat an achievement name in the command above, then inspect `all-items`. No part of the rejected game setup should appear. The same behavior applies to both storage backends.
+To demonstrate rollback on PostgreSQL, repeat an achievement name in the command above, then inspect `all-items`. No part of the rejected game setup should appear.

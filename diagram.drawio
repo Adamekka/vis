@@ -42,7 +42,7 @@
           <mxGeometry x="200" y="108" width="120" height="28" as="geometry" />
         </mxCell>
         <mxCell id="player_game" value="player_game" style="swimlane;html=0;horizontal=1;startSize=42;rounded=0;collapsible=0;fillColor=#EDE8FA;swimlaneFillColor=#FFFFFF;strokeColor=#A79AC5;strokeWidth=1.5;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#20334D;align=left;spacingLeft=16;" vertex="1" parent="1">
-          <mxGeometry x="530" y="180" width="390" height="318" as="geometry" />
+          <mxGeometry x="530" y="180" width="390" height="180" as="geometry" />
         </mxCell>
         <mxCell id="player_game-player_id-key" value="PK, FK" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontStyle=1;fontColor=#6A4C93;" vertex="1" parent="player_game">
           <mxGeometry x="12" y="48" width="85" height="28" as="geometry" />
@@ -71,35 +71,8 @@
         <mxCell id="player_game-added_at-type" value="TIMESTAMPTZ" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#637084;align=right;" vertex="1" parent="player_game">
           <mxGeometry x="260" y="108" width="120" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="player_game-playtime_minutes-key" value="" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontStyle=1;fontColor=#6A4C93;" vertex="1" parent="player_game">
-          <mxGeometry x="12" y="138" width="85" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-playtime_minutes" value="playtime_minutes" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=14;" vertex="1" parent="player_game">
-          <mxGeometry x="97" y="138" width="165" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-playtime_minutes-type" value="INTEGER" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#637084;align=right;" vertex="1" parent="player_game">
-          <mxGeometry x="260" y="138" width="120" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-status-key" value="" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontStyle=1;fontColor=#6A4C93;" vertex="1" parent="player_game">
-          <mxGeometry x="12" y="168" width="85" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-status" value="status" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=14;" vertex="1" parent="player_game">
-          <mxGeometry x="97" y="168" width="165" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-status-type" value="TEXT" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#637084;align=right;" vertex="1" parent="player_game">
-          <mxGeometry x="260" y="168" width="120" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-note-0" value="playtime_minutes ≥ 0 · default 0" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_game">
-          <mxGeometry x="14" y="205" width="362" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-note-1" value="status default: 'not_started'" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_game">
-          <mxGeometry x="14" y="230" width="362" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="player_game-note-2" value="not_started / playing / completed / abandoned" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_game">
-          <mxGeometry x="14" y="255" width="362" height="24" as="geometry" />
-        </mxCell>
         <mxCell id="player_game-note-3" value="added_at default: CURRENT_TIMESTAMP" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_game">
-          <mxGeometry x="14" y="280" width="362" height="24" as="geometry" />
+          <mxGeometry x="14" y="145" width="362" height="24" as="geometry" />
         </mxCell>
         <mxCell id="game" value="game" style="swimlane;html=0;horizontal=1;startSize=42;rounded=0;collapsible=0;fillColor=#E4EFFB;swimlaneFillColor=#FFFFFF;strokeColor=#8BA9C8;strokeWidth=1.5;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#20334D;align=left;spacingLeft=16;" vertex="1" parent="1">
           <mxGeometry x="1060" y="180" width="390" height="144" as="geometry" />
@@ -234,7 +207,7 @@
           <mxGeometry x="14" y="255" width="362" height="24" as="geometry" />
         </mxCell>
         <mxCell id="player_achievement" value="player_achievement" style="swimlane;html=0;horizontal=1;startSize=42;rounded=0;collapsible=0;fillColor=#EDE8FA;swimlaneFillColor=#FFFFFF;strokeColor=#A79AC5;strokeWidth=1.5;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#20334D;align=left;spacingLeft=16;" vertex="1" parent="1">
-          <mxGeometry x="530" y="650" width="390" height="263" as="geometry" />
+          <mxGeometry x="530" y="650" width="390" height="208" as="geometry" />
         </mxCell>
         <mxCell id="player_achievement-player_id-key" value="PK, FK1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontStyle=1;fontColor=#6A4C93;" vertex="1" parent="player_achievement">
           <mxGeometry x="12" y="48" width="85" height="28" as="geometry" />
@@ -263,23 +236,11 @@
         <mxCell id="player_achievement-game_id-type" value="BIGINT" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#637084;align=right;" vertex="1" parent="player_achievement">
           <mxGeometry x="260" y="108" width="120" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="player_achievement-unlocked_at-key" value="" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontStyle=1;fontColor=#6A4C93;" vertex="1" parent="player_achievement">
-          <mxGeometry x="12" y="138" width="85" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_achievement-unlocked_at" value="unlocked_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=14;" vertex="1" parent="player_achievement">
-          <mxGeometry x="97" y="138" width="165" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="player_achievement-unlocked_at-type" value="TIMESTAMPTZ" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#637084;align=right;" vertex="1" parent="player_achievement">
-          <mxGeometry x="260" y="138" width="120" height="28" as="geometry" />
-        </mxCell>
         <mxCell id="player_achievement-note-0" value="FK1 (player_id, game_id) → player_game" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_achievement">
-          <mxGeometry x="14" y="175" width="362" height="24" as="geometry" />
+          <mxGeometry x="14" y="145" width="362" height="24" as="geometry" />
         </mxCell>
         <mxCell id="player_achievement-note-1" value="FK2 (achievement_id, game_id) → achievement" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_achievement">
-          <mxGeometry x="14" y="200" width="362" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="player_achievement-note-2" value="unlocked_at default: CURRENT_TIMESTAMP" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#253449;fontSize=12;fontColor=#576477;" vertex="1" parent="player_achievement">
-          <mxGeometry x="14" y="225" width="362" height="24" as="geometry" />
+          <mxGeometry x="14" y="170" width="362" height="24" as="geometry" />
         </mxCell>
         <mxCell id="player-to-player_game" value="" edge="1" parent="1" source="player" target="player_game" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeColor=#637084;strokeWidth=1.7;startArrow=ERone;startFill=0;startSize=12;endArrow=ERzeroToMany;endFill=0;endSize=18;fontFamily=Helvetica;fontSize=13;fontColor=#576477;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.42;exitDx=0;exitDy=0;entryX=0;entryY=0.19;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry" />

@@ -11,7 +11,7 @@ pub struct CurrentUser(Rc<RefCell<Option<User>>>);
 
 impl CurrentUser {
     pub fn user(&self) -> Result<User, AppError> {
-        self.0.borrow().clone().ok_or(AppError::SignInRequired)
+        self.0.borrow().clone().ok_or("Sign in to continue.".into())
     }
 
     pub fn sign_in(&self, user: User) {

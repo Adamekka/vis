@@ -1,6 +1,6 @@
 use super::Role;
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct User {
     pub username: String,
     pub role: Role,

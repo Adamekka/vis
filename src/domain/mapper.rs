@@ -2,15 +2,16 @@
 
 use crate::app_error::AppError;
 
-use super::{NewAchievement, NewGame, NewGenre, NewPlayer, Progress, Status};
+use super::{NewAchievement, NewGame, NewGenre, NewPlayer};
+
+const BLANK: &str = "Names, email, and descriptions must not be blank.";
 
 impl TryFrom<(String, String)> for NewPlayer {
     type Error = AppError;
 
-    fn try_from(value: (String, String)) -> Result<Self, Self::Error> {
-        let (username, email) = value;
+    fn try_from((username, email): (String, String)) -> Result<Self, Self::Error> {
         if username.trim().is_empty() || email.trim().is_empty() {
-            return Err(AppError::InvalidValue);
+            return Err(BLANK.into());
         }
         Ok(Self { username, email })
     }
@@ -19,28 +20,18 @@ impl TryFrom<(String, String)> for NewPlayer {
 impl TryFrom<(String, String)> for NewGame {
     type Error = AppError;
 
-    fn try_from(value: (String, String)) -> Result<Self, Self::Error> {
-        let (title, release_date) = value;
+    fn try_from((title, release_date): (String, String)) -> Result<Self, Self::Error> {
         if title.trim().is_empty() {
-            return Err(AppError::InvalidValue);
+            return Err(BLANK.into());
         }
-        // PostgreSQL has no year zero, while chrono accepts it.
-        if release_date.len() != 10
-            || release_date.starts_with("0000")
-            || !release_date.bytes().enumerate().all(|(index, byte)| {
-                if index == 4 || index == 7 {
-                    byte == b'-'
-                } else {
-                    byte.is_ascii_digit()
-                }
-            })
-            || chrono::NaiveDate::parse_from_str(&release_date, "%Y-%m-%d").is_err()
-        {
-            return Err(AppError::InvalidDate);
-        }
+        let date = chrono::NaiveDate::parse_from_str(&release_date, "%Y-%m-%d").map_err(|_| {
+            AppError::from("Invalid release date. Use a valid date in YYYY-MM-DD format.")
+        })?;
         Ok(Self {
             title,
-            release_date,
+            // Chrono accepts short years such as "01-02-03", which PostgreSQL would read as
+            // 2003-01-02; storing the parsed date with a four-digit year keeps them consistent.
+            release_date: date.format("%Y-%m-%d").to_string(),
         })
     }
 }
@@ -48,10 +39,9 @@ impl TryFrom<(String, String)> for NewGame {
 impl TryFrom<String> for NewGenre {
     type Error = AppError;
 
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        let name = value;
+    fn try_from(name: String) -> Result<Self, Self::Error> {
         if name.trim().is_empty() {
-            return Err(AppError::InvalidValue);
+            return Err(BLANK.into());
         }
         Ok(Self { name })
     }
@@ -60,30 +50,17 @@ impl TryFrom<String> for NewGenre {
 impl TryFrom<(String, String, i32)> for NewAchievement {
     type Error = AppError;
 
-    fn try_from(value: (String, String, i32)) -> Result<Self, Self::Error> {
-        let (name, description, points) = value;
-        if name.trim().is_empty() || description.trim().is_empty() || points < 0 {
-            return Err(AppError::InvalidValue);
+    fn try_from((name, description, points): (String, String, i32)) -> Result<Self, Self::Error> {
+        if name.trim().is_empty() || description.trim().is_empty() {
+            return Err(BLANK.into());
+        }
+        if points < 0 {
+            return Err("Points must be zero or greater.".into());
         }
         Ok(Self {
             name,
             description,
             points,
-        })
-    }
-}
-
-impl TryFrom<(Status, i32)> for Progress {
-    type Error = AppError;
-
-    fn try_from(value: (Status, i32)) -> Result<Self, Self::Error> {
-        let (status, playtime_minutes) = value;
-        if playtime_minutes < 0 {
-            return Err(AppError::InvalidValue);
-        }
-        Ok(Self {
-            status,
-            playtime_minutes,
         })
     }
 }

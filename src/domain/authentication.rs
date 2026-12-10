@@ -16,5 +16,5 @@ pub fn authenticate(username: &str, password: &str) -> Result<User, AppError> {
             username: name.to_owned(),
             role,
         })
-        .ok_or(AppError::InvalidCredentials)
+        .ok_or("Incorrect username or password.".into())
 }

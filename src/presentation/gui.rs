@@ -1,5 +1,3 @@
-use std::error::Error;
-
 use clap::{FromArgMatches, Subcommand};
 use eframe::egui;
 
@@ -16,13 +14,20 @@ use super::{
 pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
     // Build forms from the CLI definitions so both interfaces share arguments and validation.
     let parser = Command::augment_subcommands(clap::Command::new("vis"));
+    // Turns clap names such as "add-game", "player_id", or "POINTS" into "Add game", "Player ID", or "Points".
+    fn label(name: &str) -> String {
+        let mut label = name
+            .to_ascii_lowercase()
+            .split(['-', '_'])
+            .map(|word| if word == "id" { "ID" } else { word })
+            .collect::<Vec<_>>()
+            .join(" ");
+        label[..1].make_ascii_uppercase();
+        label
+    }
     let all_actions: Vec<_> = parser
         .get_subcommands()
-        .map(|command| {
-            let mut label = command.get_name().replace('-', " ");
-            label[..1].make_ascii_uppercase();
-            (command.get_name().to_owned(), label)
-        })
+        .map(|command| (command.get_name().to_owned(), label(command.get_name())))
         .collect();
     // State of the signed-in screen; it exists only while a user is signed in.
     struct Workspace {
@@ -34,7 +39,6 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
         repeated_values: Vec<Vec<Vec<String>>>,
         result_title: String,
         result: Result<String, AppError>,
-        validation_error: String,
     }
     let mut workspace: Option<Workspace> = None;
     let mut username = String::new();
@@ -51,20 +55,37 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
     };
     eframe::run_ui_native("Game library", options, move |ui, _frame| {
         egui::CentralPanel::default().show(ui, |ui| {
-            let Some(Workspace { user, actions, selected, values, repeated_values, result_title, result, validation_error }) = &mut workspace else {
-                egui::Grid::new("sign-in").spacing([16.0, 8.0]).show(ui, |ui| {
-                    let label = ui.label("Username");
-                    ui.add_sized([260.0, 24.0], egui::TextEdit::singleline(&mut username))
+            let Some(Workspace {
+                user,
+                actions,
+                selected,
+                values,
+                repeated_values,
+                result_title,
+                result,
+            }) = &mut workspace
+            else {
+                egui::Grid::new("sign-in")
+                    .spacing([16.0, 8.0])
+                    .show(ui, |ui| {
+                        let label = ui.label("Username");
+                        ui.add_sized([260.0, 24.0], egui::TextEdit::singleline(&mut username))
+                            .labelled_by(label.id);
+                        ui.end_row();
+                        let label = ui.label("Password");
+                        ui.add_sized(
+                            [260.0, 24.0],
+                            egui::TextEdit::singleline(&mut password).password(true),
+                        )
                         .labelled_by(label.id);
-                    ui.end_row();
-                    let label = ui.label("Password");
-                    ui.add_sized([260.0, 24.0], egui::TextEdit::singleline(&mut password).password(true))
-                        .labelled_by(label.id);
-                    ui.end_row();
-                });
+                        ui.end_row();
+                    });
                 ui.add_space(8.0);
                 let complete = !username.trim().is_empty() && !password.is_empty();
-                if ui.add_enabled(complete, egui::Button::new("Sign in")).clicked() {
+                if ui
+                    .add_enabled(complete, egui::Button::new("Sign in"))
+                    .clicked()
+                {
                     match service.sign_in(username.trim(), &password) {
                         Ok(user) => {
                             let user = User::from(user);
@@ -73,6 +94,12 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                                 .filter(|(name, _)| user.actions.contains(&name.as_str()))
                                 .cloned()
                                 .collect();
+                            // Action names are mapped by hand, so a typo would silently hide an action.
+                            assert_eq!(
+                                actions.len(),
+                                user.actions.len(),
+                                "every permitted action names a CLI subcommand"
+                            );
                             let selected = actions
                                 .iter()
                                 .position(|(name, _)| name == "all-items")
@@ -90,7 +117,6 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                                 selected,
                                 values: Vec::new(),
                                 repeated_values: Vec::new(),
-                                validation_error: String::new(),
                             });
                         }
                         Err(error) => sign_in_error = error.to_string(),
@@ -121,10 +147,10 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                 if *selected != previous {
                     values.clear();
                     repeated_values.clear();
-                    validation_error.clear();
                 }
                 let selected = *selected;
-                let command = parser.find_subcommand(&actions[selected].0)
+                let command = parser
+                    .find_subcommand(&actions[selected].0)
                     .expect("the selected action comes from the command definitions");
                 values.resize_with(command.get_positionals().count(), String::new);
                 let repeated_arguments: Vec<_> = command
@@ -143,40 +169,28 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                         .collect();
                 }
                 ui.add_space(8.0);
-                egui::Grid::new(("fields", selected)).spacing([16.0, 8.0]).show(ui, |ui| {
-                    for (index, argument) in command.get_positionals().enumerate() {
-                        let mut label = argument.get_id().as_str()
-                            .replace("_id", "_ID").replace('_', " ");
-                        label[..1].make_ascii_uppercase();
-                        if argument.get_id() == "release_date" {
-                            label.push_str(" (YYYY-MM-DD)");
-                        }
-                        let label = ui.label(label);
-                        if let Some(choices) = argument.get_value_parser().possible_values() {
-                            egui::ComboBox::from_id_salt(("value", selected, index))
-                                .selected_text(if values[index].is_empty() {
-                                    "Select a value".to_owned()
-                                } else {
-                                    values[index].replace('_', " ")
-                                })
-                                .show_ui(ui, |ui| {
-                                    for choice in choices {
-                                        ui.selectable_value(&mut values[index], choice.get_name().to_owned(), choice.get_name().replace('_', " "));
-                                    }
-                                }).response.labelled_by(label.id);
-                        } else {
+                egui::Grid::new(("fields", selected))
+                    .spacing([16.0, 8.0])
+                    .show(ui, |ui| {
+                        for (index, argument) in command.get_positionals().enumerate() {
+                            let mut label = label(argument.get_id().as_str());
+                            if argument.get_id() == "release_date" {
+                                label.push_str(" (YYYY-MM-DD)");
+                            }
+                            let label = ui.label(label);
                             // A grid otherwise shrinks empty text fields to its minimum column width.
-                            ui.add_sized([260.0, 24.0], egui::TextEdit::singleline(&mut values[index]))
-                                .labelled_by(label.id);
+                            ui.add_sized(
+                                [260.0, 24.0],
+                                egui::TextEdit::singleline(&mut values[index]),
+                            )
+                            .labelled_by(label.id);
+                            ui.end_row();
                         }
-                        ui.end_row();
-                    }
-                });
-                for (argument, entries) in repeated_arguments.iter().zip(repeated_values.iter_mut()) {
+                    });
+                for (argument, entries) in repeated_arguments.iter().zip(repeated_values.iter_mut())
+                {
                     ui.add_space(8.0);
-                    let mut heading = argument.get_id().as_str().replace("_ids", "s");
-                    heading[..1].make_ascii_uppercase();
-                    ui.label(heading);
+                    ui.label(label(&argument.get_id().as_str().replace("_ids", "s")));
                     let names = argument
                         .get_value_names()
                         .expect("repeatable form arguments define their field labels");
@@ -189,21 +203,16 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                                 .show(ui, |ui| {
                                     let labels: Vec<_> = names
                                         .iter()
-                                        .map(|name| {
-                                            let mut label = name.as_str().to_ascii_lowercase();
-                                            if label == "id" {
-                                                label = "ID".to_owned();
-                                            } else {
-                                                label[..1].make_ascii_uppercase();
-                                            }
-                                            ui.label(label).id
-                                        })
+                                        .map(|name| ui.label(label(name.as_str())).id)
                                         .collect();
                                     ui.end_row();
                                     for (index, entry) in entries.iter_mut().enumerate() {
                                         for (value, label) in entry.iter_mut().zip(&labels) {
-                                            ui.add_sized([180.0, 24.0], egui::TextEdit::singleline(value))
-                                                .labelled_by(*label);
+                                            ui.add_sized(
+                                                [180.0, 24.0],
+                                                egui::TextEdit::singleline(value),
+                                            )
+                                            .labelled_by(*label);
                                         }
                                         if ui.button("Remove").clicked() {
                                             remove = Some(index);
@@ -237,23 +246,44 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                                 .all(|value| !value.trim().is_empty())
                     });
                 if ui.add_enabled(complete, egui::Button::new("Run")).clicked() {
-                    match parse_form(&parser, command.get_name(), values, repeated_values) {
-                        Ok(command) => {
-                            validation_error.clear();
-                            result_title.clone_from(&actions[selected].1);
-                            *result = Request::try_from(command).and_then(|request| service.execute(request))
-                                .map(Response::from).map(Response::text);
-                        }
-                        Err(error) => {
-                            *validation_error = "Enter whole numbers for IDs, points, and playtime. Points and playtime must be zero or greater.".to_owned();
-                            if cfg!(debug_assertions) {
-                                validation_error.push_str(&format!("\nDetails: {error}"));
-                            }
+                    result_title.clone_from(&actions[selected].1);
+                    // Rebuild the command line from the form so clap applies the CLI's parsing.
+                    let mut arguments = vec!["vis".to_owned(), command.get_name().to_owned()];
+                    for (argument, entries) in repeated_arguments.iter().zip(repeated_values.iter())
+                    {
+                        let option = format!(
+                            "--{}",
+                            argument
+                                .get_long()
+                                .expect("repeatable form arguments have a long option")
+                        );
+                        for entry in entries {
+                            arguments.push(option.clone());
+                            arguments.extend(entry.iter().cloned());
                         }
                     }
-                }
-                if !validation_error.is_empty() {
-                    ui.colored_label(ui.visuals().error_fg_color, validation_error.as_str());
+                    // End option parsing so values such as "--help" remain literal form input.
+                    arguments.push("--".to_owned());
+                    arguments.extend(values.iter().cloned());
+                    *result = parser
+                        .clone()
+                        .try_get_matches_from(arguments)
+                        .and_then(|matches| Command::from_arg_matches(&matches))
+                        // Clap's later lines suggest terminal --help; the first names the bad field.
+                        .map_err(|error| {
+                            AppError(
+                                error
+                                    .to_string()
+                                    .lines()
+                                    .next()
+                                    .expect("clap errors have a message")
+                                    .to_owned(),
+                            )
+                        })
+                        .and_then(Request::try_from)
+                        .and_then(|request| service.execute(request))
+                        .map(Response::from)
+                        .map(Response::text);
                 }
                 ui.separator();
                 ui.label(format!("Results: {result_title}"));
@@ -261,18 +291,15 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                     Ok(text) => {
                         egui::ScrollArea::horizontal().show(ui, |ui| {
                             // A borrowed string keeps results selectable and copyable without allowing edits.
-                            ui.add(egui::TextEdit::multiline(&mut text.as_str())
-                                .font(egui::TextStyle::Monospace)
-                                .desired_width(f32::INFINITY));
+                            ui.add(
+                                egui::TextEdit::multiline(&mut text.as_str())
+                                    .font(egui::TextStyle::Monospace)
+                                    .desired_width(f32::INFINITY),
+                            );
                         });
                     }
                     Err(error) => {
                         ui.colored_label(ui.visuals().error_fg_color, error.to_string());
-                        if cfg!(debug_assertions)
-                            && let Some(source) = error.source()
-                        {
-                            ui.label(format!("Details: {source:?}"));
-                        }
                     }
                 }
             });
@@ -282,161 +309,6 @@ pub fn run(mut service: impl Service + 'static) -> Result<(), AppError> {
                 username.clear();
             }
         });
-    }).map_err(|error| AppError::Failure {
-        message: "Could not open the game library window. Check your display setup and try again.".to_owned(),
-        source: error.to_string().into(),
     })
-}
-
-fn parse_form(
-    parser: &clap::Command,
-    action: &str,
-    values: &[String],
-    repeated_values: &[Vec<Vec<String>>],
-) -> Result<Command, clap::Error> {
-    let command = parser
-        .find_subcommand(action)
-        .expect("the form action comes from the command definitions");
-    let repeated_arguments: Vec<_> = command
-        .get_arguments()
-        .filter(|argument| matches!(argument.get_action(), clap::ArgAction::Append))
-        .collect();
-    assert_eq!(repeated_arguments.len(), repeated_values.len());
-    let mut arguments = vec!["vis".to_owned(), action.to_owned()];
-    for (argument, entries) in repeated_arguments.iter().zip(repeated_values) {
-        let option = format!(
-            "--{}",
-            argument
-                .get_long()
-                .expect("repeatable form arguments have a long option")
-        );
-        let fields = argument
-            .get_value_names()
-            .expect("repeatable form arguments define their field labels")
-            .len();
-        for entry in entries {
-            assert_eq!(entry.len(), fields);
-            arguments.push(option.clone());
-            arguments.extend(entry.iter().cloned());
-        }
-    }
-    // End option parsing so values such as "--help" remain literal form input.
-    arguments.push("--".to_owned());
-    arguments.extend(values.iter().cloned());
-    let matches = parser.clone().try_get_matches_from(arguments)?;
-    Command::from_arg_matches(&matches)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn forms_cover_every_action_and_preserve_literal_input() {
-        let parser = Command::augment_subcommands(clap::Command::new("vis"));
-        let cases: &[(&str, &[&str])] = &[
-            ("all-items", &[]),
-            ("add-player", &["Alex Smith", "alex@example.test"]),
-            ("players", &[]),
-            ("add-game", &["--help", "2020-01-02"]),
-            ("games", &[]),
-            ("add-genre", &["Adventure"]),
-            ("genres", &[]),
-            ("tag-game", &["1", "2"]),
-            ("add-to-library", &["1", "2"]),
-            ("library", &["1"]),
-            ("set-progress", &["1", "2", "playing", "120"]),
-            (
-                "add-achievement",
-                &["2", "First step", "Finish the tutorial", "10"],
-            ),
-            ("achievements", &["2"]),
-            ("unlock", &["1", "3"]),
-            ("unlocked", &["1"]),
-        ];
-        assert_eq!(parser.get_subcommands().count(), cases.len() + 1);
-        for (action, fields) in cases {
-            let values: Vec<_> = fields.iter().map(|value| (*value).to_owned()).collect();
-            let command = parse_form(&parser, action, &values, &[]).unwrap();
-            assert_eq!(
-                parser
-                    .find_subcommand(action)
-                    .unwrap()
-                    .get_positionals()
-                    .count(),
-                values.len()
-            );
-            if let Command::AddGame { title, .. } = command {
-                assert_eq!(title, "--help");
-            }
-        }
-        for fields in [
-            ["1", "2", "playing", "-1"],
-            ["invalid", "2", "playing", "0"],
-            ["1", "2", "unknown", "0"],
-            ["1", "2", "playing", "2147483648"],
-        ] {
-            assert!(parse_form(&parser, "set-progress", &fields.map(str::to_owned), &[]).is_err());
-        }
-    }
-
-    #[test]
-    fn signed_in_actions_match_the_command_definitions() {
-        use crate::{data::JsonStorage, domain::CurrentUser, service::LibraryService};
-
-        let parser = Command::augment_subcommands(clap::Command::new("vis"));
-        let directory = tempfile::tempdir().unwrap();
-        let storage = JsonStorage::open(&directory.path().join("library.json")).unwrap();
-        let mut service = LibraryService::new(storage, CurrentUser::default());
-        let mut names: Vec<_> = parser
-            .get_subcommands()
-            .map(|command| command.get_name())
-            .collect();
-        names.sort_unstable();
-        let mut admin = User::from(service.sign_in("admin", "admin").unwrap()).actions;
-        admin.sort_unstable();
-        assert_eq!(admin, names);
-        let player = User::from(service.sign_in("alex", "alex").unwrap()).actions;
-        assert!(player.contains(&"library") && !player.contains(&"add-game"));
-    }
-
-    #[test]
-    fn game_setup_form_preserves_repeated_rows_and_literal_values() {
-        let parser = Command::augment_subcommands(clap::Command::new("vis"));
-        let values = ["1", "--help", "2024-02-29"].map(str::to_owned);
-        let rows = vec![
-            vec![vec!["2".to_owned()], vec!["3".to_owned()]],
-            vec![
-                ["--help", "Finish the tutorial", "10"]
-                    .map(str::to_owned)
-                    .to_vec(),
-                ["Explorer", "Visit every area", "25"]
-                    .map(str::to_owned)
-                    .to_vec(),
-            ],
-        ];
-        let command = parse_form(&parser, "add-game-to-library", &values, &rows).unwrap();
-        let Request::AddGameToLibrary {
-            title,
-            genre_ids,
-            achievements,
-            ..
-        } = Request::try_from(command).unwrap()
-        else {
-            panic!("expected the game setup request");
-        };
-        assert_eq!(title, "--help");
-        assert_eq!(genre_ids, [2, 3]);
-        assert_eq!(achievements.len(), 2);
-        assert_eq!(achievements[0].name, "--help");
-        assert_eq!(achievements[1].points, 25);
-        assert!(parse_form(&parser, "add-game-to-library", &values, &[vec![], vec![]]).is_err());
-
-        for points in ["invalid", "2147483648"] {
-            let mut invalid = rows.clone();
-            invalid[1][0][2] = points.to_owned();
-            let command = parse_form(&parser, "add-game-to-library", &values, &invalid).unwrap();
-            assert!(Request::try_from(command).is_err());
-        }
-    }
+    .map_err(|error| AppError(format!("Could not open the game library window: {error}")))
 }

@@ -1,4 +1,3 @@
-#[derive(Clone)]
 pub struct Achievement {
     pub id: i64,
     pub game_id: i64,
@@ -7,7 +6,6 @@ pub struct Achievement {
     pub points: i32,
 }
 
-#[derive(Debug)]
 pub struct NewAchievement {
     pub(super) name: String,
     pub(super) description: String,

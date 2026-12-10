@@ -9,37 +9,38 @@ impl User {
     pub fn may_use(&self, action: Action) -> bool {
         match self.role {
             Role::Admin => true,
-            Role::Player { .. } => !matches!(
-                action,
+            // Exhaustive so a new action needs an explicit decision for players.
+            Role::Player { .. } => match action {
+                Action::AllItems | Action::AddToLibrary | Action::Library | Action::Unlock => true,
                 Action::AddPlayer
-                    | Action::AddGame
-                    | Action::AddGameToLibrary
-                    | Action::AddGenre
-                    | Action::TagGame
-                    | Action::AddAchievement
-            ),
+                | Action::AddGame
+                | Action::AddGameToLibrary
+                | Action::AddGenre
+                | Action::TagGame
+                | Action::AddAchievement => false,
+            },
         }
     }
 
     pub fn authorize(&self, operation: &Operation) -> Result<(), AppError> {
-        if !self.may_use(operation.action()) {
-            return Err(AppError::Forbidden);
-        }
-        let Role::Player { player_id } = self.role else {
-            return Ok(());
-        };
-        let target = match operation {
-            Operation::AddToLibrary { player_id, .. }
-            | Operation::Library { player_id }
-            | Operation::SetProgress { player_id, .. }
-            | Operation::Unlock { player_id, .. }
-            | Operation::Unlocked { player_id } => *player_id,
-            _ => return Ok(()),
-        };
-        if target == player_id {
+        let allowed = self.may_use(operation.action())
+            && match (self.role, operation) {
+                (
+                    Role::Player { player_id },
+                    Operation::AddToLibrary {
+                        player_id: target, ..
+                    }
+                    | Operation::Library { player_id: target }
+                    | Operation::Unlock {
+                        player_id: target, ..
+                    },
+                ) => *target == player_id,
+                _ => true,
+            };
+        if allowed {
             Ok(())
         } else {
-            Err(AppError::Forbidden)
+            Err("Your account cannot do this. Players can view all items and manage only their own library.".into())
         }
     }
 

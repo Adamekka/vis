@@ -9,16 +9,10 @@ pub enum Response {
         genre_ids: Vec<i64>,
         achievement_ids: Vec<i64>,
     },
-    Players(Vec<Player>),
-    Games(Vec<Game>),
-    Genres(Vec<Genre>),
     GenreAssigned,
     AddedToLibrary,
     Library(PlayerLibrary),
-    ProgressUpdated,
-    Achievements(Vec<Achievement>),
     AchievementUnlocked,
-    Unlocked(Vec<PlayerAchievement>),
 }
 
 pub struct Player {
@@ -39,17 +33,10 @@ pub struct Genre {
     pub name: String,
 }
 
-pub struct GameGenre {
-    pub game_id: i64,
-    pub genre_id: i64,
-}
-
 pub struct PlayerGame {
     pub player_id: i64,
     pub game_id: i64,
     pub title: String,
-    pub status: String,
-    pub playtime_minutes: i32,
     pub added_at: String,
     pub achievements: Vec<LibraryAchievement>,
 }
@@ -72,24 +59,12 @@ pub struct Achievement {
     pub points: i32,
 }
 
-pub struct PlayerAchievement {
-    pub player_id: i64,
-    pub achievement_id: i64,
-    pub game_id: i64,
-    pub game_title: String,
-    pub name: String,
-    pub points: i32,
-    pub unlocked_at: String,
-}
-
 pub struct AllItems {
     pub players: Vec<Player>,
     pub games: Vec<Game>,
     pub genres: Vec<Genre>,
-    pub game_genres: Vec<GameGenre>,
     pub library: Vec<PlayerGame>,
     pub achievements: Vec<Achievement>,
-    pub unlocked: Vec<PlayerAchievement>,
 }
 
 pub struct User {

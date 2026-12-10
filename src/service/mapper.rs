@@ -13,7 +13,6 @@ impl TryFrom<models::Request> for domain::Operation {
             models::Request::AddPlayer { username, email } => {
                 Self::AddPlayer(domain::NewPlayer::try_from((username, email))?)
             }
-            models::Request::Players => Self::Players,
             models::Request::AddGame {
                 title,
                 release_date,
@@ -24,29 +23,22 @@ impl TryFrom<models::Request> for domain::Operation {
                 release_date,
                 genre_ids,
                 achievements,
-            } => {
-                if genre_ids.is_empty() || achievements.is_empty() {
-                    return Err(AppError::EmptyGameSetup);
-                }
-                Self::AddGameToLibrary {
-                    player_id,
-                    game: domain::NewGame::try_from((title, release_date))?,
-                    genre_ids,
-                    achievements: achievements
-                        .into_iter()
-                        .map(|value| {
-                            domain::NewAchievement::try_from((
-                                value.name,
-                                value.description,
-                                value.points,
-                            ))
-                        })
-                        .collect::<Result<_, _>>()?,
-                }
-            }
-            models::Request::Games => Self::Games,
+            } => Self::AddGameToLibrary {
+                player_id,
+                game: domain::NewGame::try_from((title, release_date))?,
+                genre_ids,
+                achievements: achievements
+                    .into_iter()
+                    .map(|value| {
+                        domain::NewAchievement::try_from((
+                            value.name,
+                            value.description,
+                            value.points,
+                        ))
+                    })
+                    .collect::<Result<_, _>>()?,
+            },
             models::Request::AddGenre { name } => Self::AddGenre(domain::NewGenre::try_from(name)?),
-            models::Request::Genres => Self::Genres,
             models::Request::TagGame { game_id, genre_id } => {
                 Self::TagGame(domain::GameGenre { game_id, genre_id })
             }
@@ -54,16 +46,6 @@ impl TryFrom<models::Request> for domain::Operation {
                 Self::AddToLibrary { player_id, game_id }
             }
             models::Request::Library { player_id } => Self::Library { player_id },
-            models::Request::SetProgress {
-                player_id,
-                game_id,
-                status,
-                playtime_minutes,
-            } => Self::SetProgress {
-                player_id,
-                game_id,
-                progress: domain::Progress::try_from((status.into(), playtime_minutes))?,
-            },
             models::Request::AddAchievement {
                 game_id,
                 name,
@@ -73,7 +55,6 @@ impl TryFrom<models::Request> for domain::Operation {
                 game_id,
                 achievement: domain::NewAchievement::try_from((name, description, points))?,
             },
-            models::Request::Achievements { game_id } => Self::Achievements { game_id },
             models::Request::Unlock {
                 player_id,
                 achievement_id,
@@ -81,30 +62,7 @@ impl TryFrom<models::Request> for domain::Operation {
                 player_id,
                 achievement_id,
             },
-            models::Request::Unlocked { player_id } => Self::Unlocked { player_id },
         })
-    }
-}
-
-impl From<models::Status> for domain::Status {
-    fn from(status: models::Status) -> Self {
-        match status {
-            models::Status::NotStarted => Self::NotStarted,
-            models::Status::Playing => Self::Playing,
-            models::Status::Completed => Self::Completed,
-            models::Status::Abandoned => Self::Abandoned,
-        }
-    }
-}
-
-impl From<domain::Status> for models::Status {
-    fn from(status: domain::Status) -> Self {
-        match status {
-            domain::Status::NotStarted => Self::NotStarted,
-            domain::Status::Playing => Self::Playing,
-            domain::Status::Completed => Self::Completed,
-            domain::Status::Abandoned => Self::Abandoned,
-        }
     }
 }
 
@@ -145,20 +103,14 @@ impl From<domain::Action> for models::Action {
         match action {
             domain::Action::AllItems => Self::AllItems,
             domain::Action::AddPlayer => Self::AddPlayer,
-            domain::Action::Players => Self::Players,
             domain::Action::AddGame => Self::AddGame,
             domain::Action::AddGameToLibrary => Self::AddGameToLibrary,
-            domain::Action::Games => Self::Games,
             domain::Action::AddGenre => Self::AddGenre,
-            domain::Action::Genres => Self::Genres,
             domain::Action::TagGame => Self::TagGame,
             domain::Action::AddToLibrary => Self::AddToLibrary,
             domain::Action::Library => Self::Library,
-            domain::Action::SetProgress => Self::SetProgress,
             domain::Action::AddAchievement => Self::AddAchievement,
-            domain::Action::Achievements => Self::Achievements,
             domain::Action::Unlock => Self::Unlock,
-            domain::Action::Unlocked => Self::Unlocked,
         }
     }
 }
@@ -197,23 +149,12 @@ impl From<domain::Genre> for models::Genre {
     }
 }
 
-impl From<domain::GameGenre> for models::GameGenre {
-    fn from(value: domain::GameGenre) -> Self {
-        Self {
-            game_id: value.game_id,
-            genre_id: value.genre_id,
-        }
-    }
-}
-
 impl From<domain::PlayerGame> for models::PlayerGame {
     fn from(value: domain::PlayerGame) -> Self {
         Self {
             player_id: value.player_id,
             game_id: value.game_id,
             title: value.title,
-            status: value.status.into(),
-            playtime_minutes: value.playtime_minutes,
             added_at: value.added_at,
             achievements: value.achievements.into_iter().map(Into::into).collect(),
         }
@@ -250,30 +191,14 @@ impl From<domain::Achievement> for models::Achievement {
     }
 }
 
-impl From<domain::PlayerAchievement> for models::PlayerAchievement {
-    fn from(value: domain::PlayerAchievement) -> Self {
-        Self {
-            player_id: value.player_id,
-            achievement_id: value.achievement_id,
-            game_id: value.game_id,
-            game_title: value.game_title,
-            name: value.name,
-            points: value.points,
-            unlocked_at: value.unlocked_at,
-        }
-    }
-}
-
 impl From<domain::AllItems> for models::AllItems {
     fn from(value: domain::AllItems) -> Self {
         Self {
             players: value.players.into_iter().map(Into::into).collect(),
             games: value.games.into_iter().map(Into::into).collect(),
             genres: value.genres.into_iter().map(Into::into).collect(),
-            game_genres: value.game_genres.into_iter().map(Into::into).collect(),
             library: value.library.into_iter().map(Into::into).collect(),
             achievements: value.achievements.into_iter().map(Into::into).collect(),
-            unlocked: value.unlocked.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -294,26 +219,10 @@ impl From<domain::Outcome> for models::Response {
                 genre_ids,
                 achievement_ids,
             },
-            domain::Outcome::Players(value) => {
-                Self::Players(value.into_iter().map(Into::into).collect())
-            }
-            domain::Outcome::Games(value) => {
-                Self::Games(value.into_iter().map(Into::into).collect())
-            }
-            domain::Outcome::Genres(value) => {
-                Self::Genres(value.into_iter().map(Into::into).collect())
-            }
             domain::Outcome::GenreAssigned => Self::GenreAssigned,
             domain::Outcome::AddedToLibrary => Self::AddedToLibrary,
             domain::Outcome::Library(value) => Self::Library(value.into()),
-            domain::Outcome::ProgressUpdated => Self::ProgressUpdated,
-            domain::Outcome::Achievements(value) => {
-                Self::Achievements(value.into_iter().map(Into::into).collect())
-            }
             domain::Outcome::AchievementUnlocked => Self::AchievementUnlocked,
-            domain::Outcome::Unlocked(value) => {
-                Self::Unlocked(value.into_iter().map(Into::into).collect())
-            }
         }
     }
 }

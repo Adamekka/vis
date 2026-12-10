@@ -5,7 +5,6 @@ pub struct Game {
     pub genres: Vec<String>,
 }
 
-#[derive(Debug)]
 pub struct NewGame {
     pub(super) title: String,
     pub(super) release_date: String,

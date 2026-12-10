@@ -5,7 +5,7 @@ use crate::{
     service::models::{self as service, Request},
 };
 
-use super::{command::Command, models, status::Status};
+use super::{command::Command, models};
 
 impl TryFrom<Command> for Request {
     type Error = AppError;
@@ -14,7 +14,6 @@ impl TryFrom<Command> for Request {
         Ok(match command {
             Command::AllItems => Request::AllItems,
             Command::AddPlayer { username, email } => Request::AddPlayer { username, email },
-            Command::Players => Request::Players,
             Command::AddGame {
                 title,
                 release_date,
@@ -40,9 +39,8 @@ impl TryFrom<Command> for Request {
                         Ok(service::NewAchievement {
                             name: name.clone(),
                             description: description.clone(),
-                            points: points.parse::<i32>().map_err(|source| AppError::Failure {
-                                message: "Enter a whole number from 0 to 2147483647 for achievement points.".to_owned(),
-                                source: Box::new(source),
+                            points: points.parse().map_err(|error| {
+                                AppError(format!("Invalid achievement points: {error}"))
                             })?,
                         })
                     })
@@ -55,25 +53,12 @@ impl TryFrom<Command> for Request {
                     achievements,
                 }
             }
-            Command::Games => Request::Games,
             Command::AddGenre { name } => Request::AddGenre { name },
-            Command::Genres => Request::Genres,
             Command::TagGame { game_id, genre_id } => Request::TagGame { game_id, genre_id },
             Command::AddToLibrary { player_id, game_id } => {
                 Request::AddToLibrary { player_id, game_id }
             }
             Command::Library { player_id } => Request::Library { player_id },
-            Command::SetProgress {
-                player_id,
-                game_id,
-                status,
-                playtime_minutes,
-            } => Request::SetProgress {
-                player_id,
-                game_id,
-                status: status.into(),
-                playtime_minutes,
-            },
             Command::AddAchievement {
                 game_id,
                 name,
@@ -85,7 +70,6 @@ impl TryFrom<Command> for Request {
                 description,
                 points,
             },
-            Command::Achievements { game_id } => Request::Achievements { game_id },
             Command::Unlock {
                 player_id,
                 achievement_id,
@@ -93,19 +77,7 @@ impl TryFrom<Command> for Request {
                 player_id,
                 achievement_id,
             },
-            Command::Unlocked { player_id } => Request::Unlocked { player_id },
         })
-    }
-}
-
-impl From<Status> for service::Status {
-    fn from(status: Status) -> Self {
-        match status {
-            Status::NotStarted => Self::NotStarted,
-            Status::Playing => Self::Playing,
-            Status::Completed => Self::Completed,
-            Status::Abandoned => Self::Abandoned,
-        }
     }
 }
 
@@ -130,27 +102,21 @@ impl From<service::User> for models::User {
                 service::Role::Admin => "Admin".to_owned(),
                 service::Role::Player { player_id } => format!("Player {player_id}"),
             },
-            // Names must match the clap subcommands; the GUI test checks the admin list covers them all.
+            // Names must match the clap subcommand names, which clap derives from the Command variants.
             actions: value
                 .actions
                 .into_iter()
                 .map(|action| match action {
                     service::Action::AllItems => "all-items",
                     service::Action::AddPlayer => "add-player",
-                    service::Action::Players => "players",
                     service::Action::AddGame => "add-game",
                     service::Action::AddGameToLibrary => "add-game-to-library",
-                    service::Action::Games => "games",
                     service::Action::AddGenre => "add-genre",
-                    service::Action::Genres => "genres",
                     service::Action::TagGame => "tag-game",
                     service::Action::AddToLibrary => "add-to-library",
                     service::Action::Library => "library",
-                    service::Action::SetProgress => "set-progress",
                     service::Action::AddAchievement => "add-achievement",
-                    service::Action::Achievements => "achievements",
                     service::Action::Unlock => "unlock",
-                    service::Action::Unlocked => "unlocked",
                 })
                 .collect(),
         }
@@ -187,29 +153,12 @@ impl From<service::Genre> for models::Genre {
     }
 }
 
-impl From<service::GameGenre> for models::GameGenre {
-    fn from(value: service::GameGenre) -> Self {
-        Self {
-            game_id: value.game_id,
-            genre_id: value.genre_id,
-        }
-    }
-}
-
 impl From<service::PlayerGame> for models::PlayerGame {
     fn from(value: service::PlayerGame) -> Self {
         Self {
             player_id: value.player_id,
             game_id: value.game_id,
             title: value.title,
-            status: match value.status {
-                service::Status::NotStarted => "not_started",
-                service::Status::Playing => "playing",
-                service::Status::Completed => "completed",
-                service::Status::Abandoned => "abandoned",
-            }
-            .to_owned(),
-            playtime_minutes: value.playtime_minutes,
             added_at: value.added_at,
             achievements: value.achievements.into_iter().map(Into::into).collect(),
         }
@@ -246,30 +195,14 @@ impl From<service::Achievement> for models::Achievement {
     }
 }
 
-impl From<service::PlayerAchievement> for models::PlayerAchievement {
-    fn from(value: service::PlayerAchievement) -> Self {
-        Self {
-            player_id: value.player_id,
-            achievement_id: value.achievement_id,
-            game_id: value.game_id,
-            game_title: value.game_title,
-            name: value.name,
-            points: value.points,
-            unlocked_at: value.unlocked_at,
-        }
-    }
-}
-
 impl From<service::AllItems> for models::AllItems {
     fn from(value: service::AllItems) -> Self {
         Self {
             players: value.players.into_iter().map(Into::into).collect(),
             games: value.games.into_iter().map(Into::into).collect(),
             genres: value.genres.into_iter().map(Into::into).collect(),
-            game_genres: value.game_genres.into_iter().map(Into::into).collect(),
             library: value.library.into_iter().map(Into::into).collect(),
             achievements: value.achievements.into_iter().map(Into::into).collect(),
-            unlocked: value.unlocked.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -290,26 +223,10 @@ impl From<service::Response> for models::Response {
                 genre_ids,
                 achievement_ids,
             },
-            service::Response::Players(value) => {
-                Self::Players(value.into_iter().map(Into::into).collect())
-            }
-            service::Response::Games(value) => {
-                Self::Games(value.into_iter().map(Into::into).collect())
-            }
-            service::Response::Genres(value) => {
-                Self::Genres(value.into_iter().map(Into::into).collect())
-            }
             service::Response::GenreAssigned => Self::GenreAssigned,
             service::Response::AddedToLibrary => Self::AddedToLibrary,
             service::Response::Library(value) => Self::Library(value.into()),
-            service::Response::ProgressUpdated => Self::ProgressUpdated,
-            service::Response::Achievements(value) => {
-                Self::Achievements(value.into_iter().map(Into::into).collect())
-            }
             service::Response::AchievementUnlocked => Self::AchievementUnlocked,
-            service::Response::Unlocked(value) => {
-                Self::Unlocked(value.into_iter().map(Into::into).collect())
-            }
         }
     }
 }

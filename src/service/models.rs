@@ -6,7 +6,6 @@ pub enum Request {
         username: String,
         email: String,
     },
-    Players,
     AddGame {
         title: String,
         release_date: String,
@@ -18,11 +17,9 @@ pub enum Request {
         genre_ids: Vec<i64>,
         achievements: Vec<NewAchievement>,
     },
-    Games,
     AddGenre {
         name: String,
     },
-    Genres,
     TagGame {
         game_id: i64,
         genre_id: i64,
@@ -34,27 +31,15 @@ pub enum Request {
     Library {
         player_id: i64,
     },
-    SetProgress {
-        player_id: i64,
-        game_id: i64,
-        status: Status,
-        playtime_minutes: i32,
-    },
     AddAchievement {
         game_id: i64,
         name: String,
         description: String,
         points: i32,
     },
-    Achievements {
-        game_id: i64,
-    },
     Unlock {
         player_id: i64,
         achievement_id: i64,
-    },
-    Unlocked {
-        player_id: i64,
     },
 }
 
@@ -67,24 +52,10 @@ pub enum Response {
         genre_ids: Vec<i64>,
         achievement_ids: Vec<i64>,
     },
-    Players(Vec<PlayerListing>),
-    Games(Vec<Game>),
-    Genres(Vec<Genre>),
     GenreAssigned,
     AddedToLibrary,
     Library(PlayerLibrary),
-    ProgressUpdated,
-    Achievements(Vec<Achievement>),
     AchievementUnlocked,
-    Unlocked(Vec<PlayerAchievement>),
-}
-
-#[derive(Clone, Copy)]
-pub enum Status {
-    NotStarted,
-    Playing,
-    Completed,
-    Abandoned,
 }
 
 pub struct Player {
@@ -116,17 +87,10 @@ pub struct Genre {
     pub name: String,
 }
 
-pub struct GameGenre {
-    pub game_id: i64,
-    pub genre_id: i64,
-}
-
 pub struct PlayerGame {
     pub player_id: i64,
     pub game_id: i64,
     pub title: String,
-    pub status: Status,
-    pub playtime_minutes: i32,
     pub added_at: String,
     pub achievements: Vec<LibraryAchievement>,
 }
@@ -155,24 +119,12 @@ pub struct NewAchievement {
     pub points: i32,
 }
 
-pub struct PlayerAchievement {
-    pub player_id: i64,
-    pub achievement_id: i64,
-    pub game_id: i64,
-    pub game_title: String,
-    pub name: String,
-    pub points: i32,
-    pub unlocked_at: String,
-}
-
 pub struct AllItems {
     pub players: Vec<PlayerListing>,
     pub games: Vec<Game>,
     pub genres: Vec<Genre>,
-    pub game_genres: Vec<GameGenre>,
     pub library: Vec<PlayerGame>,
     pub achievements: Vec<Achievement>,
-    pub unlocked: Vec<PlayerAchievement>,
 }
 
 pub struct User {
@@ -191,18 +143,12 @@ pub enum Role {
 pub enum Action {
     AllItems,
     AddPlayer,
-    Players,
     AddGame,
     AddGameToLibrary,
-    Games,
     AddGenre,
-    Genres,
     TagGame,
     AddToLibrary,
     Library,
-    SetProgress,
     AddAchievement,
-    Achievements,
     Unlock,
-    Unlocked,
 }

@@ -1,10 +1,8 @@
-#[derive(Clone)]
 pub struct Genre {
     pub id: i64,
     pub name: String,
 }
 
-#[derive(Debug)]
 pub struct NewGenre {
     pub(super) name: String,
 }
